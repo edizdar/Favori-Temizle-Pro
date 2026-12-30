@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Favori Temizle Pro</title>
+    <link rel="stylesheet" href="arayuz.css">
+</head>
+<body>
+    <div class="app">
+        <header class="app-header">
+            <div class="brand">
+                <img src="icon48.png" alt="Logo" class="brand-icon">
+                <div>
+                    <h1>Favori Temizle Pro <span class="version-badge">v2.5.2</span></h1>
+                    <p class="subtitle" data-i18n="subtitle">Ölü link, yönlendirme, yinelenen favori ve boş klasör temizleyici</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button type="button" id="btnLangTr" class="lang-btn active">TR</button>
+                    <button type="button" id="btnLangEn" class="lang-btn">EN</button>
+                </div>
+                <button id="btnExportHtml" class="btn btn-secondary" data-i18n="btnExportHtml" data-i18n-title="btnExportHtmlTitle" title="Tüm yer işaretlerini Netscape HTML olarak yedekle">HTML Yedek</button>
+                <button id="btnExportJson" class="btn btn-secondary" data-i18n="btnExportJson" data-i18n-title="btnExportJsonTitle" title="Tüm yer işaretlerini JSON olarak yedekle">JSON Yedek</button>
+                <button id="btnThemeToggle" class="btn btn-secondary" data-i18n-title="btnThemeToggleTitle" title="Tema değiştir">Koyu Tema</button>
+                <button type="button" id="btnHelp" class="btn btn-secondary" data-i18n="btnHelp">Yardım</button>
+                <button type="button" class="btn btn-apps tab-btn" data-tab="apps" id="tabBtnApps" data-i18n="tabApps">Uygulamalarım</button>
+                <button type="button" class="btn btn-about tab-btn" data-tab="about" id="tabBtnAbout" data-i18n="tabAbout">Hakkında</button>
+            </div>
+        </header>
+
+        <section class="stats-grid" aria-label="Özet İstatistikler">
+            <button type="button" class="stat-card" id="statCardTotal" data-tab="errors" data-filter="all">
+                <span class="stat-label" data-i18n="statTotal">Toplam Favori</span>
+                <span class="stat-value" id="statTotal">0</span>
+            </button>
+            <button type="button" class="stat-card stat-dead" id="statCardDead" data-tab="errors" data-filter="dead">
+                <span class="stat-label" data-i18n="statDead">Kesin Ölü</span>
+                <span class="stat-value" id="statDead">0</span>
+            </button>
+            <button type="button" class="stat-card stat-warn" id="statCardBlocked" data-tab="errors" data-filter="blocked">
+                <span class="stat-label" data-i18n="statBlocked">Bot / Şüpheli</span>
+                <span class="stat-value" id="statBlocked">0</span>
+            </button>
+            <button type="button" class="stat-card stat-restricted" id="statCardRestricted" data-tab="restricted">
+                <span class="stat-label" data-i18n="statRestricted">Engelli / DNS Aktif</span>
+                <span class="stat-value" id="statRestricted">0</span>
+            </button>
+            <button type="button" class="stat-card stat-info" id="statCardRedirects" data-tab="redirects">
+                <span class="stat-label" data-i18n="statRedirects">Yönlendirme</span>
+                <span class="stat-value" id="statRedirects">0</span>
+            </button>
+            <button type="button" class="stat-card stat-dup" id="statCardDuplicates" data-tab="duplicates">
+                <span class="stat-label" data-i18n="statDuplicates">Yinelenenler</span>
+                <span class="stat-value" id="statDuplicates">0</span>
+            </button>
+            <button type="button" class="stat-card stat-muted" id="statCardEmpty" data-tab="emptyFolders">
+                <span class="stat-label" data-i18n="statEmpty">Boş Klasörler</span>
+                <span class="stat-value" id="statEmpty">0</span>
+            </button>
+        </section>
+
+        <section class="panel controls-panel">
+            <div class="controls-row">
+                <div class="control-group control-folder">
+                    <label for="selectFolder" data-i18n="labelFolder">Klasör Kapsamı</label>
+                    <select id="selectFolder">
+                        <option value="all">Tüm Klasörler</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="selectConcurrency" data-i18n="labelConcurrency">Eşzamanlı İstek</label>
+                    <select id="selectConcurrency">
+                        <option value="4" data-i18n="optConc4">4 (Yavaş)</option>
+                        <option value="8" selected data-i18n="optConc8">8 (Önerilen)</option>
+                        <option value="12" data-i18n="optConc12">12 (Hızlı)</option>
+                        <option value="16" data-i18n="optConc16">16 (Çok Hızlı)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="selectTimeout" data-i18n="labelTimeout">Zaman Aşımı</label>
+                    <select id="selectTimeout">
+                        <option value="5" data-i18n="optTime5">5 sn</option>
+                        <option value="10" selected data-i18n="optTime10">10 sn</option>
+                        <option value="15" data-i18n="optTime15">15 sn</option>
+                        <option value="20" data-i18n="optTime20">20 sn</option>
+                    </select>
+                </div>
+                <label class="checkbox-inline" for="chkRetryOnce">
+                    <input type="checkbox" id="chkRetryOnce" checked>
+                    <span data-i18n="labelRetryOnce">Hatalı linki 1 kez tekrar dene</span>
+                </label>
+                <label class="checkbox-inline" for="chkDohCheck">
+                    <input type="checkbox" id="chkDohCheck" checked>
+                    <span data-i18n="labelDohCheck">DNS (DoH) ile ölü / engel ayrımı yap</span>
+                </label>
+                <label class="checkbox-inline" for="chkDeepHtmlCheck">
+                    <input type="checkbox" id="chkDeepHtmlCheck" checked>
+                    <span data-i18n="labelDeepHtmlCheck">Soft-404 / Park Domain tespiti</span>
+                </label>
+            </div>
+
+            <div class="controls-actions">
+                <button id="btnScanStart" class="btn btn-primary" data-i18n="btnScanStart">Taramayı Başlat</button>
+                <button id="btnScanPause" class="btn btn-warning" hidden>Duraklat</button>
+                <button id="btnScanStop" class="btn btn-danger" data-i18n="btnScanStop" hidden>Durdur</button>
+                <button id="btnRescanSuspect" class="btn btn-secondary" data-i18n="btnRescanSuspect" hidden>Engelli / Zaman Aşımını Yeniden Tara</button>
+                <button id="btnQuickAnalyze" class="btn btn-secondary" data-i18n="btnQuickAnalyze">Hızlı Analiz (Yineleme + Boş Klasör)</button>
+            </div>
+
+            <div class="progress-wrap">
+                <div class="progress-bar-bg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+                    <div class="progress-bar-fill" id="progressFill"></div>
+                </div>
+                <div id="statusMessage" class="status-message">Hazır. Tarama başlatabilir veya hızlı analiz yapabilirsiniz.</div>
+            </div>
+        </section>
+
+        <div id="undoBanner" class="undo-banner" hidden>
+            <span id="undoText">Son işlem geri alınabilir.</span>
+            <div class="undo-actions">
+                <button id="btnUndo" class="btn btn-primary btn-sm" data-i18n="btnUndo">Geri Al</button>
+                <button id="btnUndoClose" class="btn btn-secondary btn-sm" data-i18n="btnClose">Kapat</button>
+            </div>
+        </div>
+
+        <nav class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="errors" id="tabBtnErrors">
+                <span data-i18n="tabErrors">Ölü &amp; Hatalı</span> <span class="tab-count" id="tabCountErrors">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="restricted" id="tabBtnRestricted">
+                <span data-i18n="tabRestricted">Engelli / DNS Aktif</span> <span class="tab-count" id="tabCountRestricted">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="redirects" id="tabBtnRedirects">
+                <span data-i18n="tabRedirects">Yönlendirmeler</span> <span class="tab-count" id="tabCountRedirects">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="duplicates" id="tabBtnDuplicates">
+                <span data-i18n="tabDuplicates">Yinelenenler</span> <span class="tab-count" id="tabCountDuplicates">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="emptyFolders" id="tabBtnEmptyFolders">
+                <span data-i18n="tabEmptyFolders">Boş Klasörler</span> <span class="tab-count" id="tabCountEmptyFolders">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="settings" id="tabBtnSettings" data-i18n="tabSettings">Ayarlar</button>
+        </nav>
+
+        <main class="panel content-panel">
+            <div id="listSection">
+                <div id="errorSubFilters" class="sub-filters">
+                    <button type="button" class="pill-btn active" data-filter="all" id="pillAll" data-i18n="pillAll">Tümü</button>
+                    <button type="button" class="pill-btn" data-filter="dead" id="pillDead" data-i18n="pillDead">Kesin Ölü</button>
+                    <button type="button" class="pill-btn" data-filter="blocked" id="pillBlocked" data-i18n="pillBlocked">Bot Koruması (403/429)</button>
+                    <button type="button" class="pill-btn" data-filter="soft" id="pillSoft" data-i18n="pillSoft">Soft-404 / Park</button>
+                    <button type="button" class="pill-btn" data-filter="timeout" id="pillTimeout" data-i18n="pillTimeout">Zaman Aşımı</button>
+                    <button type="button" class="pill-btn" data-filter="network" id="pillNetwork" data-i18n="pillNetwork">Ağ / DNS</button>
+                </div>
+
+                <div class="toolbar">
+                    <input type="search" id="searchInput" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Başlık, URL, klasör yolu veya durum ara...">
+                    <div class="toolbar-buttons">
+                        <button type="button" id="btnToggleAll" class="btn btn-secondary btn-sm" data-i18n="btnToggleAll">Tümünü Seç / Kaldır</button>
+                        <button type="button" id="btnSelectDupCopies" class="btn btn-secondary btn-sm" data-i18n="btnSelectDupCopies" hidden>Kopyaları Otomatik Seç</button>
+                        <button type="button" id="btnOpenSelectedTabs" class="btn btn-secondary btn-sm" data-i18n="btnOpenSelectedTabs">Seçilenleri Sekmede Aç (Maks 10)</button>
+                        <button type="button" id="btnExportSelected" class="btn btn-secondary btn-sm" data-i18n="btnExportSelected">Seçilenleri Yedekle (JSON)</button>
+                        <button type="button" id="btnExportCsv" class="btn btn-secondary btn-sm" data-i18n="btnExportCsv">CSV İndir</button>
+                        <button type="button" id="btnQuarantine" class="btn btn-warning btn-sm" data-i18n="btnQuarantine">Karantinaya Taşı</button>
+                        <button type="button" id="btnUpdateRedirects" class="btn btn-primary btn-sm" data-i18n="btnUpdateRedirects" hidden>Seçilenleri Yeni URL'ye Güncelle</button>
+                        <button type="button" id="btnDeleteSelected" class="btn btn-danger btn-sm">Seçilenleri Kalıcı Sil</button>
+                    </div>
+                </div>
+
+                <div id="selectionSummary" class="selection-summary">0 öğe gösteriliyor, 0 seçili</div>
+                <ul id="resultList" class="result-list"></ul>
+                <div id="emptyState" class="empty-state" data-i18n="emptyState">Gösterilecek öğe yok.</div>
+            </div>
+
+            <div id="settingsSection" hidden>
+                <div class="settings-block">
+                    <h2 data-i18n="whitelistTitle">Beyaz Liste (Taranmayacak Alan Adları / Önekler)</h2>
+                    <p class="settings-desc" data-i18n="whitelistDesc">Her satıra bir alan adı veya IP öneki yazın (örnek: localhost, 127.0.0.1, 192.168.). Eşleşen favoriler tarama sırasında atlanır.</p>
+                    <textarea id="whitelistTextarea" rows="7" placeholder="localhost&#10;127.0.0.1&#10;192.168.&#10;10.0."></textarea>
+                </div>
+
+                <div class="settings-block">
+                    <h2 data-i18n="dupOptionsTitle">Yineleme Karşılaştırma Ayarları</h2>
+                    <label class="checkbox-row" for="chkDupTrailingSlash">
+                        <input type="checkbox" id="chkDupTrailingSlash" checked>
+                        <span data-i18n="chkDupTrailingSlash">Sondaki eğik çizgiyi (/) yok say</span>
+                    </label>
+                    <label class="checkbox-row" for="chkDupIgnoreHash">
+                        <input type="checkbox" id="chkDupIgnoreHash" checked>
+                        <span data-i18n="chkDupIgnoreHash">URL sonundaki #hash kısmını yok say</span>
+                    </label>
+                    <label class="checkbox-row" for="chkDupIgnoreScheme">
+                        <input type="checkbox" id="chkDupIgnoreScheme">
+                        <span data-i18n="chkDupIgnoreScheme">http:// ve https:// farkını yok say</span>
+                    </label>
+                    <label class="checkbox-row" for="chkDupStripTracking">
+                        <input type="checkbox" id="chkDupStripTracking" checked>
+                        <span data-i18n="chkDupStripTracking">Takip parametrelerini (utm_*, fbclid, gclid) yok say</span>
+                    </label>
+                </div>
+
+                <div class="settings-actions">
+                    <button type="button" id="btnSaveSettings" class="btn btn-primary" data-i18n="btnSaveSettings">Ayarları Kaydet</button>
+                    <span id="settingsFeedback" class="settings-feedback"></span>
+                </div>
+            </div>
+
+            <div id="appsSection" hidden>
+                <div class="apps-header">
+                    <div>
+                        <h2 data-i18n="appsTitle">Uygulamalarım</h2>
+                        <p class="settings-desc" data-i18n="appsSubtitle">Erol Dizdar'ın GitHub üzerindeki tüm uygulamaları (edizdar)</p>
+                    </div>
+                    <div class="apps-header-actions">
+                        <span id="appsStatus" class="apps-status"></span>
+                        <button type="button" id="btnRefreshApps" class="btn btn-secondary btn-sm" data-i18n="btnRefresh">Yenile</button>
+                    </div>
+                </div>
+                <div id="appsPlatformFilters" class="sub-filters">
+                    <button type="button" class="pill-btn active" data-platform="all" id="appPlatAll" data-i18n="platAll">Tümü</button>
+                    <button type="button" class="pill-btn" data-platform="extension" id="appPlatExtension" data-i18n="platExtension">Tarayıcı Eklentisi</button>
+                    <button type="button" class="pill-btn" data-platform="windows" id="appPlatWindows" data-i18n="platWindows">Windows</button>
+                    <button type="button" class="pill-btn" data-platform="android" id="appPlatAndroid" data-i18n="platAndroid">Android</button>
+                    <button type="button" class="pill-btn" data-platform="linux" id="appPlatLinux" data-i18n="platLinux">Linux</button>
+                    <button type="button" class="pill-btn" data-platform="web" id="appPlatWeb" data-i18n="platWeb">Web</button>
+                </div>
+                <div class="apps-toolbar">
+                    <input type="search" id="appsSearchInput" class="search-input" data-i18n-placeholder="appsSearchPlaceholder" placeholder="Uygulama adı veya açıklama ara...">
+                    <span id="appsCountSummary" class="selection-summary apps-count">0 / 0</span>
+                </div>
+                <div id="appsGrid" class="apps-grid"></div>
+                <div id="appsEmpty" class="empty-state" hidden></div>
+            </div>
+
+            <div id="aboutSection" hidden>
+                <div class="about-hero">
+                    <img src="icon128.png" alt="Favori Temizle Pro" class="about-logo">
+                    <div>
+                        <h2 class="about-title">Favori Temizle Pro <span class="version-badge">v2.5.2</span></h2>
+                        <p class="settings-desc" data-i18n="aboutDesc">Ölü linkleri, bot korumalı ve erişim engelli siteleri, yönlendirmeleri, yinelenen favorileri ve boş klasörleri güvenle tarayıp temizleyen Chromium uzantısı.</p>
+                    </div>
+                </div>
+
+                <div class="about-grid">
+                    <div class="about-row">
+                        <span class="about-label" data-i18n="aboutDeveloper">Geliştirici</span>
+                        <span class="about-value">Erol Dizdar</span>
+                    </div>
+                    <div class="about-row">
+                        <span class="about-label" data-i18n="aboutWebsite">Web Sitesi</span>
+                        <span class="about-value"><a href="https://www.eroldizdar.tr" target="_blank" rel="noopener noreferrer">https://www.eroldizdar.tr</a></span>
+                    </div>
+                    <div class="about-row">
+                        <span class="about-label">GitHub</span>
+                        <span class="about-value"><a href="https://github.com/edizdar" target="_blank" rel="noopener noreferrer">edizdar (github.com/edizdar)</a></span>
+                    </div>
+                    <div class="about-row">
+                        <span class="about-label" data-i18n="aboutVersion">Sürüm</span>
+                        <span class="about-value">v2.5.2</span>
+                    </div>
+                    <div class="about-row">
+                        <span class="about-label" data-i18n="aboutLicense">Lisans</span>
+                        <span class="about-value">MIT License</span>
+                    </div>
+                </div>
+
+                <div class="about-license" data-i18n="aboutLicenseText">
+                    MIT Lisansı — Copyright (c) 2026 Erol Dizdar. Bu yazılım ücretsiz olarak kullanılabilir, kopyalanabilir ve değiştirilebilir.
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <span>Favori Temizle Pro v2.5.2</span>
+            <span class="footer-sep">•</span>
+            <a href="https://www.eroldizdar.tr" target="_blank" rel="noopener noreferrer">Erol Dizdar</a>
+            <span class="footer-sep">•</span>
+            <a href="https://github.com/edizdar" target="_blank" rel="noopener noreferrer">GitHub (edizdar)</a>
+            <span class="footer-sep">•</span>
+            <span>MIT</span>
+        </footer>
+
+        <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle" hidden>
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h2 id="helpModalTitle" data-i18n="helpTitle">Kullanım Rehberi</h2>
+                    <button type="button" id="btnHelpClose" class="btn btn-secondary btn-sm" data-i18n="btnClose">Kapat</button>
+                </div>
+                <div class="modal-body">
+                    <ul class="help-list">
+                        <li><strong data-i18n="helpCatsTitle">Tarama Kategorileri:</strong> <span data-i18n="helpCatsText">Kesin Ölü (404/410/5xx/NXDOMAIN), Bot Koruması (403/429), Engelli / DNS Aktif (TR BTK veya aktif DNS), Soft-404 / Park Domain, Zaman Aşımı ve Ağ / DNS.</span></li>
+                        <li><strong data-i18n="helpDohTitle">DNS (DoH) Ayrımı:</strong> <span data-i18n="helpDohText">Bağlantı hatasında Google/Cloudflare DoH üzerinden domain sorgulanır. Kayıt yoksa kesin ölü, kayıt varsa olası erişim engeli olarak işaretlenir.</span></li>
+                        <li><strong data-i18n="helpLoginTitle">Giriş (/login) Yönlendirme Koruması:</strong> <span data-i18n="helpLoginText">Oturum isteyen sayfalar /login adresine yönlenebilir. "Tümünü Seç" bu kayıtları atlar; güncellemeden önce mutlaka kontrol edin.</span></li>
+                        <li><strong data-i18n="helpSoftTitle">Soft-404 ve Park Domain:</strong> <span data-i18n="helpSoftText">HTTP 200 dönse bile başlığında 404/Bulunamadı yazan veya satılık/park edilmiş alan adları ayrı kategoride yakalanır.</span></li>
+                        <li><strong data-i18n="helpSafeTitle">Karantina ve Geri Alma:</strong> <span data-i18n="helpSafeText">Kalıcı silmek yerine Karantinaya Taşı kullanabilir, son silme/taşıma/güncelleme işlemini Geri Al butonuyla kurtarabilirsiniz.</span></li>
+                        <li><strong data-i18n="helpVpnTitle">VPN Sonrası Hızlı Yeniden Tarama:</strong> <span data-i18n="helpVpnText">VPN veya DNS değiştirdikten sonra "Engelli / Zaman Aşımını Yeniden Tara" ile sadece şüpheli kayıtları saniyeler içinde tekrar kontrol edebilirsiniz.</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="arayuz.js"></script>
+</body>
+</html>

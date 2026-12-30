@@ -1,0 +1,31 @@
+# Dependencies & build outputs
+node_modules/
+.venv/
+dist/
+build/
+bin/
+obj/
+
+# Release artifacts (attached via GitHub Releases)
+*.zip
+*.crx
+*.xpi
+SHA256SUMS.txt
+
+# Local data, logs & memory notes
+logs/
+data/
+PROJE_HAFIZASI.md
+
+# Secrets & signing keys
+.env*
+*.jks
+*.keystore
+*.pem
+*.key
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
