@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Favori Temizle Pro",
-  "version": "2.5.2",
+  "version": "2.5.3",
   "description": "Ölü linkleri, yinelenen favorileri, yönlendirmeleri ve boş klasörleri paralel tarar ve güvenle temizler.",
   "permissions": [
     "bookmarks",

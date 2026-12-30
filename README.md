@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v2.5.2-blue?style=flat-square" alt="Version v2.5.2" />
+  <img src="https://img.shields.io/badge/version-v2.5.3-blue?style=flat-square" alt="Version v2.5.3" />
   <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT License" />
   <img src="https://img.shields.io/badge/manifest-v3-orange?style=flat-square" alt="Manifest V3" />
   <img src="https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Brave-0d9488?style=flat-square" alt="Chromium Browsers" />
@@ -54,7 +54,7 @@
 
 ### Kurulum
 
-1. [Releases](https://github.com/edizdar/Favori-Temizle-Pro/releases) sayfasından `Favori-Temizle-Pro-v2.5.2-browser-extension.zip` dosyasını indirin ve bir klasöre çıkarın.
+1. [Releases](https://github.com/edizdar/Favori-Temizle-Pro/releases) sayfasından `Favori-Temizle-Pro-v2.5.3-browser-extension.zip` dosyasını indirin ve bir klasöre çıkarın.
 2. Tarayıcınızda `chrome://extensions` (Edge için `edge://extensions`) adresini açın.
 3. Sağ üstteki **Geliştirici modu** anahtarını etkinleştirin.
 4. **Paketlenmemiş öğe yükle** butonuna tıklayıp çıkardığınız klasörü seçin.
@@ -89,7 +89,7 @@ Detaylı rehber için [GitHub Wiki (Kullanım Rehberi TR)](https://github.com/ed
 
 ### Installation
 
-1. Download `Favori-Temizle-Pro-v2.5.2-browser-extension.zip` from [Releases](https://github.com/edizdar/Favori-Temizle-Pro/releases) and extract it.
+1. Download `Favori-Temizle-Pro-v2.5.3-browser-extension.zip` from [Releases](https://github.com/edizdar/Favori-Temizle-Pro/releases) and extract it.
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the extracted folder.

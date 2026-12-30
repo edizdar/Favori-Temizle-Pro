@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
     const APP_NAME = "Favori Temizle Pro";
-    const APP_VERSION = "v2.5.2";
+    const APP_VERSION = "v2.5.3";
     const QUARANTINE_FOLDER_NAME = "_Favori Temizle Karantina";
     const DEFAULT_WHITELIST = ["localhost", "127.0.0.1", "192.168.", "10.0.", "172.16."];
     const APPS_CACHE_KEY = "myAppsCacheV2";
@@ -111,6 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
             badgeEmptyFolder: "Boş Klasör",
             badgeHomepageAlive: "Ana Sayfa Çalışıyor",
             newUrlLabel: "Yeni URL: {url}",
+            homepageAliveUrl: "Çalışan Ana Sayfa: {url}",
             metaFolder: "Klasör: {path}",
             metaFolderDate: "Klasör: {path} | Eklenme: {date}",
             actOpenTab: "Sekmede Aç",
@@ -313,6 +314,7 @@ document.addEventListener("DOMContentLoaded", () => {
             badgeEmptyFolder: "Empty Folder",
             badgeHomepageAlive: "Homepage Alive",
             newUrlLabel: "New URL: {url}",
+            homepageAliveUrl: "Live Homepage: {url}",
             metaFolder: "Folder: {path}",
             metaFolderDate: "Folder: {path} | Added: {date}",
             actOpenTab: "Open Tab",
@@ -828,16 +830,46 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    async function checkHomepageAlive(urlStr, timeoutMs) {
-        if (!isSubPageUrl(urlStr)) return { alive: false, homepageUrl: null };
-        const homepageUrl = getHomepageUrl(urlStr);
-        if (!homepageUrl || isBrowserProtectedUrl(homepageUrl)) return { alive: false, homepageUrl };
+    function getRootDomain(hostname) {
+        const host = String(hostname || "").trim().toLowerCase().replace(/\.$/, "");
+        if (!host || host === "localhost" || isRawIpAddress(host)) return null;
+        const parts = host.split(".").filter(Boolean);
+        if (parts.length < 2) return null;
+        const multiPartTlds = new Set([
+            "com.tr", "org.tr", "net.tr", "gov.tr", "edu.tr", "gen.tr",
+            "web.tr", "av.tr", "dr.tr", "bel.tr", "pol.tr", "k12.tr", "biz.tr", "info.tr",
+            "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "net.uk",
+            "co.jp", "ne.jp", "or.jp", "ac.jp", "go.jp",
+            "com.au", "net.au", "org.au", "edu.au", "gov.au",
+            "com.br", "net.br", "org.br", "com.mx", "co.in", "com.cn"
+        ]);
+        const lastTwo = parts.slice(-2).join(".");
+        if (multiPartTlds.has(lastTwo) && parts.length >= 3) {
+            return parts.slice(-3).join(".");
+        }
+        return lastTwo;
+    }
+
+    function getRootHomepageUrl(urlStr) {
+        try {
+            const u = new URL(urlStr);
+            const host = u.hostname.toLowerCase();
+            const root = getRootDomain(host);
+            if (!root || host === root) return null;
+            return `${u.protocol}//${root}/`;
+        } catch {
+            return null;
+        }
+    }
+
+    async function fetchHomepageAliveSingle(homepageUrl, timeoutMs) {
+        if (!homepageUrl || isBrowserProtectedUrl(homepageUrl)) return false;
         if (state.homepageCache.has(homepageUrl)) return state.homepageCache.get(homepageUrl);
 
         const controller = new AbortController();
         state.activeControllers.add(controller);
         const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, 6000));
-        let result = { alive: false, homepageUrl };
+        let alive = false;
 
         try {
             const resp = await fetch(homepageUrl, {
@@ -848,16 +880,37 @@ document.addEventListener("DOMContentLoaded", () => {
                 signal: controller.signal
             });
             const inspected = await inspectHtmlResponse(resp, false);
-            result = { alive: Boolean(resp.ok && inspected.kind === "none"), homepageUrl };
+            alive = Boolean(resp.ok && inspected.kind === "none");
         } catch {
-            result = { alive: false, homepageUrl };
+            alive = false;
         } finally {
             clearTimeout(timer);
             state.activeControllers.delete(controller);
         }
 
-        state.homepageCache.set(homepageUrl, result);
-        return result;
+        state.homepageCache.set(homepageUrl, alive);
+        return alive;
+    }
+
+    async function checkHomepageAlive(urlStr, timeoutMs, skipSubdomainRoot = false) {
+        const candidates = [];
+        if (!skipSubdomainRoot && isSubPageUrl(urlStr)) {
+            const subRoot = getHomepageUrl(urlStr);
+            if (subRoot) candidates.push(subRoot);
+        }
+        const rootHome = getRootHomepageUrl(urlStr);
+        if (rootHome && !candidates.includes(rootHome)) {
+            candidates.push(rootHome);
+        }
+
+        for (const candidate of candidates) {
+            if (state.stopped) break;
+            const alive = await fetchHomepageAliveSingle(candidate, timeoutMs);
+            if (alive) {
+                return { alive: true, homepageUrl: candidate };
+            }
+        }
+        return { alive: false, homepageUrl: null };
     }
 
     function isBrowserProtectedUrl(urlStr) {
@@ -1522,15 +1575,14 @@ document.addEventListener("DOMContentLoaded", () => {
             if (hostname) {
                 const dns = await checkDnsViaDoh(hostname);
                 if (dns.state === "nxdomain") {
-                    return {
+                    res = {
                         ...res,
                         category: "dead",
                         statusKey: "stNxdomain",
                         statusParams: {}
                     };
-                }
-                if (dns.state === "active") {
-                    return {
+                } else if (dns.state === "active") {
+                    res = {
                         ...res,
                         category: "restricted",
                         statusKey: res.category === "timeout" ? "stDnsTimeout" : "stDnsBlocked",
@@ -1540,18 +1592,25 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        if (
+        const hasRootFallback = Boolean(getRootHomepageUrl(url));
+        const shouldCheckHomepage =
             !state.stopped &&
             res.type === "error" &&
             !res.homepageAlive &&
-            isSubPageUrl(url) &&
-            (res.statusKey === "stSoft404" || (res.category === "dead" && res.statusKey !== "stNxdomain"))
-        ) {
-            const hp = await checkHomepageAlive(url, timeoutMs);
+            (
+                (res.statusKey === "stSoft404" && (isSubPageUrl(url) || hasRootFallback)) ||
+                (res.category === "dead" && res.statusKey !== "stNxdomain" && (isSubPageUrl(url) || hasRootFallback)) ||
+                (res.statusKey === "stNxdomain" && hasRootFallback) ||
+                (res.category === "network" && hasRootFallback)
+            );
+
+        if (shouldCheckHomepage) {
+            const skipSubRoot = res.statusKey === "stNxdomain" || res.category === "network";
+            const hp = await checkHomepageAlive(url, timeoutMs, skipSubRoot);
             if (hp.alive) {
                 return {
                     ...res,
-                    category: "dead",
+                    category: res.category === "restricted" ? "restricted" : "dead",
                     homepageAlive: true,
                     homepageUrl: hp.homepageUrl
                 };
@@ -2098,6 +2157,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 body.appendChild(urlDiv);
             }
 
+            if (state.activeTab === "errors" && item.homepageAlive && item.homepageUrl) {
+                const hpUrlDiv = document.createElement("div");
+                hpUrlDiv.className = "item-redirect-new";
+                hpUrlDiv.textContent = t("homepageAliveUrl", { url: item.homepageUrl });
+                body.appendChild(hpUrlDiv);
+            }
+
             if (state.activeTab === "redirects") {
                 const newUrlDiv = document.createElement("div");
                 newUrlDiv.className = "item-redirect-new";
@@ -2123,7 +2189,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (state.activeTab === "errors" || state.activeTab === "restricted") {
                 if (state.activeTab === "errors" && item.homepageAlive && item.homepageUrl) {
-                    actions.appendChild(createActionBtn(t("actSwitchHomepage"), "btn-primary", () => switchBookmarkToHomepage(item)));
+                    const swBtn = createActionBtn(t("actSwitchHomepage"), "btn-primary", () => switchBookmarkToHomepage(item));
+                    swBtn.title = item.homepageUrl;
+                    actions.appendChild(swBtn);
                 }
                 actions.appendChild(createActionBtn(t("actOpenTab"), "btn-secondary", () => chrome.tabs.create({ url: item.url, active: true })));
                 actions.appendChild(createActionBtn(t("actRetry"), "btn-secondary", () => retrySingleItem(item)));

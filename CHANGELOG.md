@@ -2,6 +2,18 @@
 
 All notable changes to **Favori Temizle Pro** are documented in this file.
 
+## [v2.5.3] - 2026-12-30
+
+### Hata Düzeltmeleri / Bug Fixes
+- **TR:** Subdomain adresleri (`desktop.captions.ai/projects` vb.) açılmadığında önce subdomain ana sayfası, o da açılmazsa veya `NXDOMAIN`/ağ hatası alırsa ana domain (`https://captions.ai/`) kontrol edilerek **`Ana Sayfa Çalışıyor`** olarak gösteriliyor.
+- **TR:** `.com.tr`, `.org.tr`, `.co.uk` vb. çok parçalı uzantıları destekleyen `getRootDomain()` ve `getRootHomepageUrl()` yardımcıları eklendi; `checkUrl()` içinde `NXDOMAIN` erken `return` akışı düzeltildi.
+- **TR:** Kart üzerinde `Çalışan Ana Sayfa: <url>` satırı gösterilip **`Ana Sayfaya Çevir`** butonunun doğrudan doğru ana sayfayı (subdomain veya ana domain) yazması sağlandı.
+- **EN:** Added subdomain-to-apex homepage fallback (`desktop.captions.ai/projects` → `https://captions.ai/`) with multi-part TLD support (`getRootDomain`, `getRootHomepageUrl`).
+- **EN:** Removed the early `return` on `NXDOMAIN` in `checkUrl()` so unreachable subdomains still test their apex domain.
+- **EN:** Displayed the resolved live homepage URL directly on affected bookmark cards and linked the **`Switch to Homepage`** button to it.
+
+---
+
 ## [v2.5.2] - 2026-12-30
 
 ### Hata Düzeltmeleri / Bug Fixes
